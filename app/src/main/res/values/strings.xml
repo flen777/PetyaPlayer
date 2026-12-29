@@ -1,0 +1,42 @@
+<resources>
+    <string name="app_name">PetyaPlayer</string>
+    <string name="nav_library">Медиатека</string>
+    <string name="nav_player">Плеер</string>
+    <string name="nav_download">Поиск</string>
+    <string name="nav_settings">Стиль</string>
+
+    <string name="queue_title">Очередь</string>
+    <string name="queue_empty">Очередь пуста</string>
+    <string name="action_play_next">Играть далее</string>
+    <string name="action_add_to_queue">В конец очереди</string>
+    <string name="action_find_cover">Найти обложку</string>
+    <string name="action_clear_queue">Очистить</string>
+
+    <string name="permission_audio_title">Доступ к аудио</string>
+    <string name="permission_audio_desc">Разрешите чтение музыки с устройства, чтобы PetyaPlayer нашёл ваши MP3 и FLAC файлы.</string>
+    <string name="permission_audio_grant">Разрешить доступ</string>
+
+    <string name="search_hint">Название трека или исполнитель</string>
+    <string name="search_button">Найти</string>
+    <string name="download_button">Скачать</string>
+    <string name="direct_url_hint">Прямая ссылка на .mp3 файл</string>
+
+    <string name="settings_wallpaper_title">Обои и фон</string>
+    <string name="settings_pick_wallpaper">Выбрать из галереи</string>
+    <string name="settings_sample_wallpaper">Встроенный фон</string>
+    <string name="settings_reset_wallpaper">Чёрный #0A0A0A</string>
+    <string name="settings_dim_label">Затемнение</string>
+    <string name="settings_blur_label">Размытие</string>
+    <string name="settings_accent_title">Цветовая схема</string>
+    <string name="settings_auto_palette">Авто от обоев (Palette)</string>
+    <string name="settings_manual_palette">Ручной цвет</string>
+    <string name="settings_hex_hint">#FF3B30</string>
+    <string name="settings_dot_matrix_title">Dot Matrix анимация</string>
+    <string name="settings_dot_density">Плотность сетки</string>
+    <string name="settings_dot_intensity">Интенсивность волн</string>
+    <string name="settings_dot_enable">Включить матрицу точек</string>
+
+    <string name="cover_dialog_title">Поиск обложек</string>
+    <string name="cover_dialog_empty">Ничего не найдено. Попробуйте изменить запрос.</string>
+    <string name="cover_applied">Обложка установлена</string>
+</resources>

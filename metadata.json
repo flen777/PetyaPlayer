@@ -1,0 +1,6 @@
+{
+  "name": "PetyaPlayer",
+  "description": "PetyaPlayer — минималистичный Android-аудиоплеер в стиле Nothing OS / Teenage Engineering с Material You иконкой, плейлистами, эквалайзером, волной Halftone Dot Matrix, обоями, загрузчиком и поиском обложек.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

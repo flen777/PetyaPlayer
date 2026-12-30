@@ -39,4 +39,9 @@
     <string name="cover_dialog_title">Поиск обложек</string>
     <string name="cover_dialog_empty">Ничего не найдено. Попробуйте изменить запрос.</string>
     <string name="cover_applied">Обложка установлена</string>
+
+    <string name="widget_compact_name">PetyaPlayer Компактный</string>
+    <string name="widget_compact_desc">Узкая панель управления с обложкой и кнопками плеера.</string>
+    <string name="widget_large_name">PetyaPlayer Большой</string>
+    <string name="widget_large_desc">Крупный dot-matrix виджет с обложкой, статусом и кнопками.</string>
 </resources>

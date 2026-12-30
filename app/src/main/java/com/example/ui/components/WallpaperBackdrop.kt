@@ -195,6 +195,7 @@ fun WallpaperBackdrop(
                 volumeFraction = volumeFraction,
                 density = settings.dotMatrixDensity,
                 intensity = settings.dotMatrixIntensity,
+                preset = settings.visualizerPreset,
                 dotColor = animatedDotColor
             )
         }

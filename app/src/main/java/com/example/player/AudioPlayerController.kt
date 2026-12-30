@@ -251,10 +251,14 @@ class AudioPlayerController(private val context: Context) {
     }
 
     private fun trackToMediaItem(queueId: String, track: Track): MediaItem {
+        val extras = android.os.Bundle().apply {
+            putLong("track_id", track.id)
+        }
         val metadata = MediaMetadata.Builder()
             .setTitle(track.title)
             .setArtist(track.artist)
             .setAlbumTitle(track.album)
+            .setExtras(extras)
             .apply { if (track.artworkUri != null) setArtworkUri(track.artworkUri) }
             .build()
 
@@ -411,17 +415,11 @@ class AudioPlayerController(private val context: Context) {
         val ctrl = mediaController ?: return
         val fadeMs = (_state.value.fadeDurationSec * 550f).toLong().coerceAtMost(1800L)
 
-        if (ctrl.isPlaying && !isFadingOutToPause) {
-            if (fadeMs > 120L) {
-                isFadingOutToPause = true
-                animateVolume(from = ctrl.volume, to = 0.0f, durationMs = fadeMs) {
-                    ctrl.pause()
-                    ctrl.volume = 1f
-                    isFadingOutToPause = false
-                }
-            } else {
-                ctrl.pause()
-            }
+        if (ctrl.isPlaying) {
+            fadeJob?.cancel()
+            isFadingOutToPause = false
+            ctrl.pause()
+            ctrl.volume = 1f
         } else {
             isFadingOutToPause = false
             if (ctrl.playbackState == Player.STATE_ENDED && ctrl.mediaItemCount > 0) {

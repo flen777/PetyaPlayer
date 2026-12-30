@@ -74,6 +74,7 @@ import com.example.ui.components.CreatePlaylistDialog
 import com.example.ui.components.EqualizerBottomSheet
 import com.example.ui.components.MiniPlayerBar
 import com.example.ui.components.QueueBottomSheet
+import com.example.ui.components.StatsBottomSheet
 import com.example.ui.components.WallpaperBackdrop
 import com.example.ui.screens.DownloaderScreen
 import com.example.ui.screens.LibraryScreen
@@ -111,11 +112,15 @@ fun DotDeckApp(viewModel: DotDeckViewModel) {
     val deleteConfirmTrack by viewModel.deleteConfirmTrack.collectAsStateWithLifecycle()
     val pendingDeleteIntentSender by viewModel.pendingDeleteIntentSender.collectAsStateWithLifecycle()
     val libraryFilter by viewModel.libraryFilter.collectAsStateWithLifecycle()
+    val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
+    val groupByLetter by viewModel.groupByLetter.collectAsStateWithLifecycle()
     val isScanning by viewModel.isScanning.collectAsStateWithLifecycle()
     val hasAudioPermission by viewModel.hasAudioPermission.collectAsStateWithLifecycle()
     val selectedTab by viewModel.selectedTab.collectAsStateWithLifecycle()
     val isQueueOpen by viewModel.isQueueSheetOpen.collectAsStateWithLifecycle()
     val isEqualizerOpen by viewModel.isEqualizerSheetOpen.collectAsStateWithLifecycle()
+    val isStatsOpen by viewModel.isStatsSheetOpen.collectAsStateWithLifecycle()
+    val stats by viewModel.stats.collectAsStateWithLifecycle()
     val coverPicker by viewModel.coverPicker.collectAsStateWithLifecycle()
     val batchCover by viewModel.batchCover.collectAsStateWithLifecycle()
     val downloader by viewModel.downloader.collectAsStateWithLifecycle()
@@ -328,6 +333,8 @@ fun DotDeckApp(viewModel: DotDeckViewModel) {
                                     playlists = playlists,
                                     selectedPlaylistId = selectedPlaylistId,
                                     filterQuery = libraryFilter,
+                                    sortMode = sortMode,
+                                    groupByLetter = groupByLetter,
                                     isScanning = isScanning,
                                     hasAudioPermission = hasAudioPermission,
                                     currentTrackId = playback.currentTrack?.id,
@@ -340,6 +347,8 @@ fun DotDeckApp(viewModel: DotDeckViewModel) {
                                     onDeletePlaylist = viewModel::deletePlaylist,
                                     onPlayPlaylist = viewModel::playPlaylist,
                                     onFilterChange = viewModel::updateLibraryFilter,
+                                    onSortModeChange = viewModel::setTrackSortMode,
+                                    onGroupByLetterChange = viewModel::setGroupByLetter,
                                     onRequestAudioPermission = {
                                         val toRequest = buildList {
                                             add(audioPermission)
@@ -353,6 +362,7 @@ fun DotDeckApp(viewModel: DotDeckViewModel) {
                                     onStartBatchCovers = viewModel::startBatchCoverSearch,
                                     onCancelBatchCovers = viewModel::cancelBatchCoverSearch,
                                     onOpenQueue = { viewModel.toggleQueueSheet(true) },
+                                    onOpenStats = { viewModel.toggleStatsSheet(true) },
                                     onTrackClick = viewModel::playTrackAndOpenPlayer,
                                     onPlayNext = viewModel::playNext,
                                     onAddToQueue = viewModel::addToQueue,
@@ -370,7 +380,9 @@ fun DotDeckApp(viewModel: DotDeckViewModel) {
                                     isCoverColorEnabled = appearance.colorMode == AccentColorMode.AUTO_COVER,
                                     isEqEnabled = eqState.enabled,
                                     isCurrentFavorite = isCurrentFavorite,
+                                    visualizerPreset = appearance.visualizerPreset,
                                     onToggleCoverColor = viewModel::toggleCoverDynamicColor,
+                                    onCycleVisualizerPreset = viewModel::cycleVisualizerPreset,
                                     onToggleFavorite = viewModel::toggleFavorite,
                                     onAddToPlaylist = viewModel::openAddToPlaylistDialog,
                                     onOpenEqualizer = { viewModel.toggleEqualizerSheet(true) },
@@ -420,8 +432,10 @@ fun DotDeckApp(viewModel: DotDeckViewModel) {
                                     onDotDensityChange = viewModel::setDotMatrixDensity,
                                     onDotIntensityChange = viewModel::setDotMatrixIntensity,
                                     onDotReactChange = viewModel::setDotMatrixReactToMusic,
+                                    onVisualizerPresetChange = viewModel::setVisualizerPreset,
                                     onFadeDurationChange = viewModel::setFadeDurationSec,
                                     onOpenEqualizer = { viewModel.toggleEqualizerSheet(true) },
+                                    onOpenStats = { viewModel.toggleStatsSheet(true) },
                                     onStartBatchCovers = viewModel::startBatchCoverSearch,
                                     modifier = contentModifier
                                 )
@@ -455,6 +469,15 @@ fun DotDeckApp(viewModel: DotDeckViewModel) {
                     onBassBoostChange = viewModel::setBassBoost,
                     onFadeDurationChange = viewModel::setFadeDurationSec,
                     onSetSleepTimerMinutes = viewModel::setSleepTimerMinutes
+                )
+            }
+
+            if (isStatsOpen) {
+                StatsBottomSheet(
+                    stats = stats,
+                    onPlayTrackById = viewModel::playTrackByIdFromStats,
+                    onClearStats = viewModel::clearStats,
+                    onDismiss = { viewModel.toggleStatsSheet(false) }
                 )
             }
 

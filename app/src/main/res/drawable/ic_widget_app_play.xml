@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="66"
+    android:viewportHeight="66">
+
+    <!-- Та же геометрия, что и в ic_launcher_monochrome, обрезанная по безопасной зоне 21..87 -->
+    <group
+        android:translateX="-21"
+        android:translateY="-21">
+
+        <!-- Внешнее кольцо точек (12 точек, радиус 26) -->
+        <path android:fillColor="#FFFFFFFF" android:pathData="M54,28m-2.7,0a2.7,2.7 0 1,0 5.4,0a2.7,2.7 0 1,0 -5.4,0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M67,31.5m-2.7,0a2.7,2.7 0 1,0 5.4,0a2.7,2.7 0 1,0 -5.4,0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M76.5,41m-2.7,0a2.7,2.7 0 1,0 5.4,0a2.7,2.7 0 1,0 -5.4,0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M80,54m-2.7,0a2.7,2.7 0 1,0 5.4,0a2.7,2.7 0 1,0 -5.4,0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M76.5,67m-2.7,0a2.7,2.7 0 1,0 5.4,0a2.7,2.7 0 1,0 -5.4,0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M67,76.5m-2.7,0a2.7,2.7 0 1,0 5.4,0a2.7,2.7 0 1,0 -5.4,0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M54,80m-2.7,0a2.7,2.7 0 1,0 5.4,0a2.7,2.7 0 1,0 -5.4,0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M41,76.5m-2.7,0a2.7,2.7 0 1,0 5.4,0a2.7,2.7 0 1,0 -5.4,0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M31.5,67m-2.7,0a2.7,2.7 0 1,0 5.4,0a2.7,2.7 0 1,0 -5.4,0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M28,54m-2.7,0a2.7,2.7 0 1,0 5.4,0a2.7,2.7 0 1,0 -5.4,0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M31.5,41m-2.7,0a2.7,2.7 0 1,0 5.4,0a2.7,2.7 0 1,0 -5.4,0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M41,31.5m-2.7,0a2.7,2.7 0 1,0 5.4,0a2.7,2.7 0 1,0 -5.4,0" />
+
+        <!-- Среднее кольцо точек (8 точек, радиус 18) -->
+        <path android:fillColor="#FFFFFFFF" android:pathData="M54,36m-2.1,0a2.1,2.1 0 1,0 4.2,0a2.1,2.1 0 1,0 -4.2,0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M66.7,41.3m-2.1,0a2.1,2.1 0 1,0 4.2,0a2.1,2.1 0 1,0 -4.2,0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M72,54m-2.1,0a2.1,2.1 0 1,0 4.2,0a2.1,2.1 0 1,0 -4.2,0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M66.7,66.7m-2.1,0a2.1,2.1 0 1,0 4.2,0a2.1,2.1 0 1,0 -4.2,0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M54,72m-2.1,0a2.1,2.1 0 1,0 4.2,0a2.1,2.1 0 1,0 -4.2,0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M41.3,66.7m-2.1,0a2.1,2.1 0 1,0 4.2,0a2.1,2.1 0 1,0 -4.2,0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M36,54m-2.1,0a2.1,2.1 0 1,0 4.2,0a2.1,2.1 0 1,0 -4.2,0" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M41.3,41.3m-2.1,0a2.1,2.1 0 1,0 4.2,0a2.1,2.1 0 1,0 -4.2,0" />
+
+        <!-- Центральный геометрический знак Play -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M48.5,45.2 L64.0,54.0 L48.5,62.8 C47.3,63.5 45.8,62.6 45.8,61.2 L45.8,46.8 C45.8,45.4 47.3,44.5 48.5,45.2 Z" />
+    </group>
+</vector>

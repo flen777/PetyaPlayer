@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BlurCircular
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -67,6 +68,7 @@ import com.example.model.RepeatMode
 import com.example.model.Track
 import com.example.player.PlaybackUiState
 import com.example.theme.LocalDotDeckColors
+import com.example.theme.VisualizerPreset
 import com.example.ui.components.formatDurationMs
 import kotlin.math.sin
 
@@ -76,7 +78,9 @@ fun PlayerScreen(
     isCoverColorEnabled: Boolean,
     isEqEnabled: Boolean,
     isCurrentFavorite: Boolean,
+    visualizerPreset: VisualizerPreset,
     onToggleCoverColor: () -> Unit,
+    onCycleVisualizerPreset: () -> Unit,
     onToggleFavorite: (Track) -> Unit,
     onAddToPlaylist: (Track) -> Unit,
     onOpenEqualizer: () -> Unit,
@@ -138,36 +142,70 @@ fun PlayerScreen(
                 )
             }
 
-            // Переключатель динамического цвета фона и акцентов от обложки трека
-            Surface(
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable(onClick = onToggleCoverColor)
-                    .testTag("player_toggle_cover_color_btn"),
-                shape = RoundedCornerShape(10.dp),
-                color = if (isCoverColorEnabled) colors.accentMuted else colors.surface,
-                border = BorderStroke(
-                    1.dp,
-                    if (isCoverColorEnabled) colors.accent else colors.borderSubtle
-                )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Surface(
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onCycleVisualizerPreset)
+                        .testTag("player_cycle_visualizer_btn"),
+                    shape = RoundedCornerShape(10.dp),
+                    color = colors.surface,
+                    border = BorderStroke(1.dp, colors.borderSubtle)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AutoAwesome,
-                        contentDescription = "Динамический цвет от обложки",
-                        tint = if (isCoverColorEnabled) colors.accent else colors.iconInactive,
-                        modifier = Modifier.size(15.dp)
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.BlurCircular,
+                            contentDescription = "Сменить пресет визуализации",
+                            tint = colors.accent,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = visualizerPreset.shortLabel.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.textPrimary
+                        )
+                    }
+                }
+
+                // Переключатель динамического цвета фона и акцентов от обложки трека
+                Surface(
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onToggleCoverColor)
+                        .testTag("player_toggle_cover_color_btn"),
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isCoverColorEnabled) colors.accentMuted else colors.surface,
+                    border = BorderStroke(
+                        1.dp,
+                        if (isCoverColorEnabled) colors.accent else colors.borderSubtle
                     )
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text(
-                        text = if (isCoverColorEnabled) "ФОН: ОБЛОЖКА" else "ФОН: ОБЫЧНЫЙ",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isCoverColorEnabled) colors.accent else colors.textSecondary
-                    )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = "Динамический цвет от обложки",
+                            tint = if (isCoverColorEnabled) colors.accent else colors.iconInactive,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = if (isCoverColorEnabled) "ОБЛОЖКА" else "ФОН",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isCoverColorEnabled) colors.accent else colors.textSecondary
+                        )
+                    }
                 }
             }
         }

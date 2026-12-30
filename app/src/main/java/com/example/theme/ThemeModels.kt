@@ -13,6 +13,16 @@ enum class AccentColorMode {
     MANUAL          // Задается пользователем вручную (пресет, слайдер или HEX)
 }
 
+/**
+ * Пресеты фоновой анимации Animated Halftone Dot Matrix.
+ */
+enum class VisualizerPreset(val label: String, val shortLabel: String) {
+    CORNER_WAVE("Волна из угла", "Волна"),
+    SPECTRUM_BARS("Спектр-эквалайзер", "Спектр"),
+    MATRIX_RADAR("Радар / Кольцо", "Кольцо"),
+    HALFTONE_FIELD("Поле точек", "Поле")
+}
+
 @Immutable
 data class AccentPreset(
     val name: String,
@@ -31,6 +41,7 @@ data class AppearanceSettings(
     val dotMatrixDensity: Float = 0.75f,
     val dotMatrixIntensity: Float = 0.75f,
     val dotMatrixReactToMusic: Boolean = true,
+    val visualizerPreset: VisualizerPreset = VisualizerPreset.CORNER_WAVE,
     val fadeDurationSec: Float = 1.5f
 )
 

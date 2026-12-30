@@ -26,6 +26,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
@@ -37,10 +39,14 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -67,6 +73,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.Playlist
 import com.example.model.Track
+import com.example.model.TrackSortMode
+import com.example.model.sortTracks
+import com.example.model.trackGroupLetter
 import com.example.theme.LocalDotDeckColors
 import com.example.ui.BatchCoverState
 import com.example.ui.components.TrackRow
@@ -77,6 +86,8 @@ fun LibraryScreen(
     playlists: List<Playlist>,
     selectedPlaylistId: String,
     filterQuery: String,
+    sortMode: TrackSortMode,
+    groupByLetter: Boolean,
     isScanning: Boolean,
     hasAudioPermission: Boolean,
     currentTrackId: Long?,
@@ -89,11 +100,14 @@ fun LibraryScreen(
     onDeletePlaylist: (Playlist) -> Unit,
     onPlayPlaylist: (List<Track>, Boolean) -> Unit,
     onFilterChange: (String) -> Unit,
+    onSortModeChange: (TrackSortMode) -> Unit,
+    onGroupByLetterChange: (Boolean) -> Unit,
     onRequestAudioPermission: () -> Unit,
     onRefresh: () -> Unit,
     onStartBatchCovers: () -> Unit,
     onCancelBatchCovers: () -> Unit,
     onOpenQueue: () -> Unit,
+    onOpenStats: () -> Unit,
     onTrackClick: (Track) -> Unit,
     onPlayNext: (Track) -> Unit,
     onAddToQueue: (Track) -> Unit,
@@ -107,6 +121,7 @@ fun LibraryScreen(
 ) {
     val colors = LocalDotDeckColors.current
     var pendingDeletePlaylist by remember { mutableStateOf<Playlist?>(null) }
+    var sortMenuExpanded by remember { mutableStateOf(false) }
 
     val selectedPlaylist = playlists.find { it.id == selectedPlaylistId }
     val favoriteIds = remember(playlists) {
@@ -121,14 +136,33 @@ fun LibraryScreen(
             tracks.filter { it.id in targetIds }
         }
     }
-    val filtered = if (filterQuery.isBlank()) {
-        playlistTracks
-    } else {
-        val q = filterQuery.trim().lowercase()
-        playlistTracks.filter {
-            it.title.lowercase().contains(q) ||
-                it.artist.lowercase().contains(q) ||
-                it.album.lowercase().contains(q)
+    val filtered = remember(playlistTracks, filterQuery, sortMode) {
+        val searched = if (filterQuery.isBlank()) {
+            playlistTracks
+        } else {
+            val q = filterQuery.trim().lowercase()
+            playlistTracks.filter {
+                it.title.lowercase().contains(q) ||
+                    it.artist.lowercase().contains(q) ||
+                    it.album.lowercase().contains(q)
+            }
+        }
+        sortTracks(searched, sortMode)
+    }
+    val showLetterGroups = groupByLetter && sortMode != TrackSortMode.DATE_ADDED
+    val groupedByLetter = remember(filtered, sortMode, showLetterGroups) {
+        if (!showLetterGroups) emptyList()
+        else {
+            val out = mutableListOf<Pair<String, List<Pair<Int, Track>>>>()
+            var globalIndex = 0
+            val map = LinkedHashMap<String, MutableList<Pair<Int, Track>>>()
+            filtered.forEach { t ->
+                val key = trackGroupLetter(t, sortMode)
+                map.getOrPut(key) { mutableListOf() }.add(globalIndex to t)
+                globalIndex++
+            }
+            map.forEach { (letter, list) -> out.add(letter to list) }
+            out
         }
     }
     val showingOnlyDemo = tracks.isNotEmpty() && tracks.all { it.isBuiltInSample }
@@ -161,8 +195,8 @@ fun LibraryScreen(
                     Text(
                         text = "PetyaPlayer",
                         style = MaterialTheme.typography.displayMedium.copy(
-                            fontSize = 24.sp,
-                            letterSpacing = 0.6.sp
+                            fontSize = 20.sp,
+                            letterSpacing = 0.2.sp
                         ),
                         color = colors.textPrimary,
                         maxLines = 1,
@@ -184,6 +218,16 @@ fun LibraryScreen(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = onOpenStats,
+                    modifier = Modifier.testTag("library_open_stats_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.BarChart,
+                        contentDescription = "Статистика прослушиваний",
+                        tint = colors.iconInactive
+                    )
+                }
                 IconButton(
                     onClick = onStartBatchCovers,
                     enabled = !batchCover.isRunning,
@@ -222,48 +266,146 @@ fun LibraryScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        OutlinedTextField(
-            value = filterQuery,
-            onValueChange = onFilterChange,
-            singleLine = true,
-            leadingIcon = {
-                Icon(
-                    Icons.Rounded.Search,
-                    contentDescription = null,
-                    tint = colors.iconInactive
-                )
-            },
-            trailingIcon = {
-                if (filterQuery.isNotEmpty()) {
-                    IconButton(onClick = { onFilterChange("") }) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedTextField(
+                value = filterQuery,
+                onValueChange = onFilterChange,
+                singleLine = true,
+                leadingIcon = {
+                    Icon(
+                        Icons.Rounded.Search,
+                        contentDescription = null,
+                        tint = colors.iconInactive
+                    )
+                },
+                trailingIcon = {
+                    if (filterQuery.isNotEmpty()) {
+                        IconButton(onClick = { onFilterChange("") }) {
+                            Icon(
+                                Icons.Rounded.Close,
+                                contentDescription = "Очистить поиск",
+                                tint = colors.iconInactive
+                            )
+                        }
+                    }
+                },
+                placeholder = {
+                    Text(
+                        "Поиск по трекам...",
+                        color = colors.textSecondary
+                    )
+                },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = colors.accent,
+                    unfocusedBorderColor = colors.borderSubtle,
+                    focusedContainerColor = colors.surface,
+                    unfocusedContainerColor = colors.surface,
+                    focusedTextColor = colors.textPrimary,
+                    unfocusedTextColor = colors.textPrimary,
+                    cursorColor = colors.accent
+                ),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("library_search_input")
+            )
+
+            // Кнопка сортировки и распределения по буквам
+            Box {
+                val sortActive = sortMode != TrackSortMode.DATE_ADDED
+                Surface(
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .height(54.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { sortMenuExpanded = true }
+                        .testTag("library_sort_btn"),
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (sortActive) colors.accentMuted else colors.surface,
+                    border = BorderStroke(
+                        1.dp,
+                        if (sortActive) colors.accent else colors.borderSubtle
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         Icon(
-                            Icons.Rounded.Close,
-                            contentDescription = "Очистить поиск",
-                            tint = colors.iconInactive
+                            imageVector = Icons.Rounded.SortByAlpha,
+                            contentDescription = "Сортировка треков",
+                            tint = if (sortActive) colors.accent else colors.iconInactive,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = sortMode.shortLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (sortActive) colors.accent else colors.textSecondary
                         )
                     }
                 }
-            },
-            placeholder = {
-                Text(
-                    "Поиск по трекам и артистам...",
-                    color = colors.textSecondary
-                )
-            },
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = colors.accent,
-                unfocusedBorderColor = colors.borderSubtle,
-                focusedContainerColor = colors.surface,
-                unfocusedContainerColor = colors.surface,
-                focusedTextColor = colors.textPrimary,
-                unfocusedTextColor = colors.textPrimary,
-                cursorColor = colors.accent
-            ),
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("library_search_input")
-        )
+
+                DropdownMenu(
+                    expanded = sortMenuExpanded,
+                    onDismissRequest = { sortMenuExpanded = false },
+                    containerColor = colors.surfaceElevated
+                ) {
+                    TrackSortMode.entries.forEach { mode ->
+                        val selected = mode == sortMode
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = mode.label,
+                                    color = if (selected) colors.accent else colors.textPrimary
+                                )
+                            },
+                            trailingIcon = if (selected) {
+                                {
+                                    Icon(
+                                        Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = colors.accent,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            } else null,
+                            onClick = {
+                                sortMenuExpanded = false
+                                onSortModeChange(mode)
+                            }
+                        )
+                    }
+                    HorizontalDivider(color = colors.borderSubtle)
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "Разделять по буквам",
+                                color = colors.textPrimary
+                            )
+                        },
+                        trailingIcon = if (groupByLetter) {
+                            {
+                                Icon(
+                                    Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = colors.accent,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        } else null,
+                        onClick = {
+                            sortMenuExpanded = false
+                            onGroupByLetterChange(!groupByLetter)
+                        }
+                    )
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(6.dp))
 
@@ -594,25 +736,83 @@ fun LibraryScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 100.dp)
             ) {
-                itemsIndexed(filtered, key = { _, t -> t.id }) { idx, track ->
-                    TrackRow(
-                        index = idx,
-                        track = track,
-                        isCurrent = track.id == currentTrackId,
-                        isPlaying = isPlaying && track.id == currentTrackId,
-                        isFavorite = track.id in favoriteIds,
-                        isInsidePlaylist = selectedPlaylist != null,
-                        onClick = { onTrackClick(track) },
-                        onPlayNext = { onPlayNext(track) },
-                        onAddToQueue = { onAddToQueue(track) },
-                        onFindCover = { onFindCover(track) },
-                        onToggleFavorite = { onToggleFavorite(track) },
-                        onAddToPlaylist = { onOpenAddToPlaylist(track) },
-                        onRemoveFromPlaylist = if (selectedPlaylist != null) {
-                            { onRemoveFromPlaylist(track) }
-                        } else null,
-                        onDeleteTrack = { onDeleteTrack(track) }
-                    )
+                if (showLetterGroups) {
+                    groupedByLetter.forEach { (letter, groupItems) ->
+                        item(key = "header_$letter") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 6.dp, bottom = 2.dp, start = 4.dp, end = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = colors.accentMuted,
+                                    border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.5f))
+                                ) {
+                                    Text(
+                                        text = letter,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = colors.accent,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                                    )
+                                }
+                                HorizontalDivider(
+                                    modifier = Modifier.weight(1f),
+                                    color = colors.borderSubtle
+                                )
+                                Text(
+                                    text = String.format("%02d", groupItems.size),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.textSecondary
+                                )
+                            }
+                        }
+
+                        itemsIndexed(groupItems, key = { _, pair -> pair.second.id }) { _, pair ->
+                            val (idx, track) = pair
+                            TrackRow(
+                                index = idx,
+                                track = track,
+                                isCurrent = track.id == currentTrackId,
+                                isPlaying = isPlaying && track.id == currentTrackId,
+                                isFavorite = track.id in favoriteIds,
+                                isInsidePlaylist = selectedPlaylist != null,
+                                onClick = { onTrackClick(track) },
+                                onPlayNext = { onPlayNext(track) },
+                                onAddToQueue = { onAddToQueue(track) },
+                                onFindCover = { onFindCover(track) },
+                                onToggleFavorite = { onToggleFavorite(track) },
+                                onAddToPlaylist = { onOpenAddToPlaylist(track) },
+                                onRemoveFromPlaylist = if (selectedPlaylist != null) {
+                                    { onRemoveFromPlaylist(track) }
+                                } else null,
+                                onDeleteTrack = { onDeleteTrack(track) }
+                            )
+                        }
+                    }
+                } else {
+                    itemsIndexed(filtered, key = { _, t -> t.id }) { idx, track ->
+                        TrackRow(
+                            index = idx,
+                            track = track,
+                            isCurrent = track.id == currentTrackId,
+                            isPlaying = isPlaying && track.id == currentTrackId,
+                            isFavorite = track.id in favoriteIds,
+                            isInsidePlaylist = selectedPlaylist != null,
+                            onClick = { onTrackClick(track) },
+                            onPlayNext = { onPlayNext(track) },
+                            onAddToQueue = { onAddToQueue(track) },
+                            onFindCover = { onFindCover(track) },
+                            onToggleFavorite = { onToggleFavorite(track) },
+                            onAddToPlaylist = { onOpenAddToPlaylist(track) },
+                            onRemoveFromPlaylist = if (selectedPlaylist != null) {
+                                { onRemoveFromPlaylist(track) }
+                            } else null,
+                            onDeleteTrack = { onDeleteTrack(track) }
+                        )
+                    }
                 }
             }
         }

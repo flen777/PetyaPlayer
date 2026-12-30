@@ -53,6 +53,35 @@
             </intent-filter>
         </service>
 
+        <!-- Виджеты на рабочий стол: компактный (4x1) и большой (4x2) -->
+        <receiver
+            android:name=".widget.PetyaPlayerCompactWidget"
+            android:exported="true"
+            android:label="@string/widget_compact_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_compact" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.PetyaPlayerLargeWidget"
+            android:exported="true"
+            android:label="@string/widget_large_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_large" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.WidgetControlReceiver"
+            android:exported="false" />
+
     </application>
 
 </manifest>

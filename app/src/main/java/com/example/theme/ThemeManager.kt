@@ -209,6 +209,24 @@ class ThemeManager(
         scope.launch { preferences.setDotMatrixReactToMusic(react) }
     }
 
+    fun setVisualizerPreset(preset: VisualizerPreset) {
+        _settings.update { it.copy(visualizerPreset = preset) }
+        scope.launch { preferences.setVisualizerPreset(preset) }
+        runCatching {
+            com.example.widget.WidgetUpdater.saveAndRefresh(
+                context = context,
+                visualizerPreset = preset
+            )
+        }
+    }
+
+    fun cycleVisualizerPreset() {
+        val values = VisualizerPreset.entries
+        val currentIdx = values.indexOf(_settings.value.visualizerPreset).coerceAtLeast(0)
+        val next = values[(currentIdx + 1) % values.size]
+        setVisualizerPreset(next)
+    }
+
     fun setFadeDurationSec(seconds: Float) {
         _settings.update { it.copy(fadeDurationSec = seconds.coerceIn(0f, 5f)) }
         scope.launch { preferences.setFadeDurationSec(seconds) }
@@ -291,6 +309,13 @@ class ThemeManager(
             muted = if (useCover) coverMuted else wallpaperMuted,
             fromCover = useCover
         )
+        runCatching {
+            com.example.widget.WidgetUpdater.saveAndRefresh(
+                context = context,
+                accentArgb = colorToArgb(_colors.value.accent),
+                visualizerPreset = s.visualizerPreset
+            )
+        }
     }
 
     private fun buildColors(

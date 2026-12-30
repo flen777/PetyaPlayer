@@ -6,6 +6,7 @@ import com.example.network.ItunesCoverRepository
 import com.example.network.SiteScraperRepository
 import com.example.network.TrackDownloadManager
 import com.example.player.AudioPlayerController
+import com.example.player.ListeningStatsRepository
 import com.example.player.LocalAudioRepository
 import com.example.player.PlaylistRepository
 import com.example.theme.ThemeManager
@@ -29,6 +30,7 @@ class AppContainer(application: Application) {
     val themeManager = ThemeManager(application, themePreferences)
     val localAudioRepository = LocalAudioRepository(application)
     val playlistRepository = PlaylistRepository(application)
+    val statsRepository = ListeningStatsRepository(application)
     val audioPlayerController = AudioPlayerController(application)
     val itunesCoverRepository = ItunesCoverRepository(okHttpClient)
     val id3ArtworkEmbedder = Id3ArtworkEmbedder(application)

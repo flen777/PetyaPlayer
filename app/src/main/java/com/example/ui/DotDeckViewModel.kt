@@ -13,16 +13,20 @@ import com.example.model.DownloadTask
 import com.example.model.Playlist
 import com.example.model.RemoteTrackResult
 import com.example.model.Track
+import com.example.model.TrackSortMode
 import com.example.model.UiMessage
+import com.example.model.sortTracks
 import com.example.network.SiteScraperConfig
 import com.example.player.AudioEffectsBus
 import com.example.player.EqPreset
 import com.example.player.EqualizerState
+import com.example.player.ListeningStatsSnapshot
 import com.example.player.LocalAudioRepository
 import com.example.player.PlaybackUiState
 import com.example.theme.AccentColorMode
 import com.example.theme.AppearanceSettings
 import com.example.theme.DotDeckColors
+import com.example.theme.VisualizerPreset
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -98,6 +102,12 @@ class DotDeckViewModel(private val container: AppContainer) : ViewModel() {
     private val _libraryFilter = MutableStateFlow("")
     val libraryFilter: StateFlow<String> = _libraryFilter.asStateFlow()
 
+    private val _sortMode = MutableStateFlow(TrackSortMode.DATE_ADDED)
+    val sortMode: StateFlow<TrackSortMode> = _sortMode.asStateFlow()
+
+    private val _groupByLetter = MutableStateFlow(true)
+    val groupByLetter: StateFlow<Boolean> = _groupByLetter.asStateFlow()
+
     private val _playlists = MutableStateFlow<List<Playlist>>(emptyList())
     val playlists: StateFlow<List<Playlist>> = _playlists.asStateFlow()
 
@@ -132,6 +142,12 @@ class DotDeckViewModel(private val container: AppContainer) : ViewModel() {
 
     private val _isEqualizerSheetOpen = MutableStateFlow(false)
     val isEqualizerSheetOpen: StateFlow<Boolean> = _isEqualizerSheetOpen.asStateFlow()
+
+    private val _isStatsSheetOpen = MutableStateFlow(false)
+    val isStatsSheetOpen: StateFlow<Boolean> = _isStatsSheetOpen.asStateFlow()
+
+    private val _stats = MutableStateFlow(ListeningStatsSnapshot())
+    val stats: StateFlow<ListeningStatsSnapshot> = _stats.asStateFlow()
 
     private val _coverPicker = MutableStateFlow(CoverPickerState())
     val coverPicker: StateFlow<CoverPickerState> = _coverPicker.asStateFlow()
@@ -171,6 +187,21 @@ class DotDeckViewModel(private val container: AppContainer) : ViewModel() {
                 _playlists.value = list
             }
         }
+        viewModelScope.launch {
+            container.statsRepository.statsFlow.collect { snapshot ->
+                _stats.value = snapshot
+            }
+        }
+        viewModelScope.launch {
+            container.themePreferences.trackSortModeFlow.collect { mode ->
+                _sortMode.value = mode
+            }
+        }
+        viewModelScope.launch {
+            container.themePreferences.groupByLetterFlow.collect { enabled ->
+                _groupByLetter.value = enabled
+            }
+        }
         // Синхронизируем время затухания (Fade) в контроллер ExoPlayer
         viewModelScope.launch {
             container.themeManager.settings.collect { s ->
@@ -197,6 +228,17 @@ class DotDeckViewModel(private val container: AppContainer) : ViewModel() {
 
     fun updateLibraryFilter(query: String) {
         _libraryFilter.value = query
+    }
+
+    fun setTrackSortMode(mode: TrackSortMode) {
+        _sortMode.value = mode
+        viewModelScope.launch { container.themePreferences.setTrackSortMode(mode) }
+        showMessage("Сортировка: ${mode.label}")
+    }
+
+    fun setGroupByLetter(enabled: Boolean) {
+        _groupByLetter.value = enabled
+        viewModelScope.launch { container.themePreferences.setGroupByLetter(enabled) }
     }
 
     // ---- Плейлисты и Избранное ----
@@ -372,6 +414,24 @@ class DotDeckViewModel(private val container: AppContainer) : ViewModel() {
 
     fun toggleQueueSheet(open: Boolean) { _isQueueSheetOpen.value = open }
     fun toggleEqualizerSheet(open: Boolean) { _isEqualizerSheetOpen.value = open }
+    fun toggleStatsSheet(open: Boolean) { _isStatsSheetOpen.value = open }
+
+    fun clearStats() {
+        viewModelScope.launch {
+            container.statsRepository.clearStats()
+            showMessage("Статистика прослушиваний сброшена")
+        }
+    }
+
+    fun playTrackByIdFromStats(trackId: Long) {
+        val found = _tracks.value.find { it.id == trackId }
+        if (found != null) {
+            _isStatsSheetOpen.value = false
+            playTrackAndOpenPlayer(found)
+        } else {
+            showMessage("Этот трек уже удалён из медиатеки", isError = true)
+        }
+    }
 
     fun togglePlayPause() = container.audioPlayerController.togglePlayPause()
     fun seekTo(ms: Long) = container.audioPlayerController.seekTo(ms)
@@ -468,6 +528,12 @@ class DotDeckViewModel(private val container: AppContainer) : ViewModel() {
     fun setDotMatrixDensity(density: Float) = container.themeManager.updateDotMatrixDensity(density)
     fun setDotMatrixIntensity(intensity: Float) = container.themeManager.updateDotMatrixIntensity(intensity)
     fun setDotMatrixReactToMusic(react: Boolean) = container.themeManager.setDotMatrixReactToMusic(react)
+    fun setVisualizerPreset(preset: VisualizerPreset) = container.themeManager.setVisualizerPreset(preset)
+    fun cycleVisualizerPreset() {
+        container.themeManager.cycleVisualizerPreset()
+        val label = container.themeManager.settings.value.visualizerPreset.label
+        showMessage("Визуализация: $label")
+    }
 
     // ---- Одиночный и пакетный поиск обложек (iTunes Search API + jaudiotagger) ----
 
@@ -686,12 +752,16 @@ class DotDeckViewModel(private val container: AppContainer) : ViewModel() {
             _tracks.value.filter { it.id in targetIds }
         }
         val filter = _libraryFilter.value.trim().lowercase()
-        if (filter.isBlank()) return byPlaylist
-        return byPlaylist.filter {
-            it.title.lowercase().contains(filter) ||
-                it.artist.lowercase().contains(filter) ||
-                it.album.lowercase().contains(filter)
+        val matched = if (filter.isBlank()) {
+            byPlaylist
+        } else {
+            byPlaylist.filter {
+                it.title.lowercase().contains(filter) ||
+                    it.artist.lowercase().contains(filter) ||
+                    it.album.lowercase().contains(filter)
+            }
         }
+        return sortTracks(matched, _sortMode.value)
     }
 
     override fun onCleared() {

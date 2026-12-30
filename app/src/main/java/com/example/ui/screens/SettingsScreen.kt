@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.ImageSearch
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.example.theme.AccentColorMode
 import com.example.theme.AppearanceSettings
 import com.example.theme.LocalDotDeckColors
+import com.example.theme.VisualizerPreset
 import com.example.ui.components.ManualColorPickerSection
 
 @Composable
@@ -66,8 +68,10 @@ fun SettingsScreen(
     onDotDensityChange: (Float) -> Unit,
     onDotIntensityChange: (Float) -> Unit,
     onDotReactChange: (Boolean) -> Unit,
+    onVisualizerPresetChange: (VisualizerPreset) -> Unit,
     onFadeDurationChange: (Float) -> Unit,
     onOpenEqualizer: () -> Unit,
+    onOpenStats: () -> Unit,
     onStartBatchCovers: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -269,7 +273,48 @@ fun SettingsScreen(
                 }
 
                 if (settings.dotMatrixEnabled) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = "Пресет визуализации",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textSecondary
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    val row1 = listOf(VisualizerPreset.CORNER_WAVE, VisualizerPreset.SPECTRUM_BARS)
+                    val row2 = listOf(VisualizerPreset.MATRIX_RADAR, VisualizerPreset.HALFTONE_FIELD)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        row1.forEach { preset ->
+                            ModePill(
+                                label = preset.label,
+                                selected = settings.visualizerPreset == preset,
+                                onClick = { onVisualizerPresetChange(preset) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("vis_preset_${preset.name.lowercase()}")
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        row2.forEach { preset ->
+                            ModePill(
+                                label = preset.label,
+                                selected = settings.visualizerPreset == preset,
+                                onClick = { onVisualizerPresetChange(preset) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("vis_preset_${preset.name.lowercase()}")
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -368,6 +413,19 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onOpenStats,
+                    border = BorderStroke(1.dp, colors.borderSubtle),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_open_stats_btn")
+                ) {
+                    Icon(Icons.Rounded.BarChart, contentDescription = null, tint = colors.accent, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Сводка и локальная статистика", color = colors.textPrimary, style = MaterialTheme.typography.labelLarge)
                 }
             }
         }

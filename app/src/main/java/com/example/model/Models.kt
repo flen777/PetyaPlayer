@@ -121,3 +121,38 @@ data class Playlist(
     }
 }
 
+/**
+ * Режим сортировки и распределения треков в медиатеке.
+ */
+enum class TrackSortMode(val label: String, val shortLabel: String) {
+    DATE_ADDED("По дате добавления", "ДАТА"),
+    TITLE_ASC("По названию (А → Я)", "А–Я"),
+    TITLE_DESC("По названию (Я → А)", "Я–А"),
+    ARTIST_ASC("По исполнителю (А → Я)", "АРТ")
+}
+
+fun sortTracks(tracks: List<Track>, sortMode: TrackSortMode): List<Track> {
+    return when (sortMode) {
+        TrackSortMode.DATE_ADDED -> tracks
+        TrackSortMode.TITLE_ASC -> tracks.sortedWith(
+            compareBy<Track, String>(String.CASE_INSENSITIVE_ORDER) { it.title.trim() }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.artist.trim() }
+        )
+        TrackSortMode.TITLE_DESC -> tracks.sortedWith(
+            compareByDescending<Track, String>(String.CASE_INSENSITIVE_ORDER) { it.title.trim() }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.artist.trim() }
+        )
+        TrackSortMode.ARTIST_ASC -> tracks.sortedWith(
+            compareBy<Track, String>(String.CASE_INSENSITIVE_ORDER) { it.artist.trim() }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title.trim() }
+        )
+    }
+}
+
+fun trackGroupLetter(track: Track, sortMode: TrackSortMode): String {
+    val source = if (sortMode == TrackSortMode.ARTIST_ASC) track.artist else track.title
+    val first = source.trim().firstOrNull() ?: return "#"
+    return if (first.isLetter()) first.uppercase() else "#"
+}
+
+

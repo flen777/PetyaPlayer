@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp"
+    android:height="12dp"
+    android:viewportWidth="180"
+    android:viewportHeight="12">
+    <!-- Превью сегментной полоски бита для меню выбора виджетов -->
+    <path android:fillColor="#FFFF3B30" android:pathData="M2,5h4v4h-4zM9,3h4v8h-4zM16,4h4v6h-4zM23,2h4v10h-4zM30,4h4v6h-4zM37,1h4v10h-4zM44,3h4v8h-4zM51,4h4v6h-4zM58,2h4v9h-4zM65,4h4v6h-4z" />
+    <path android:fillColor="#44FFFFFF" android:pathData="M72,5h4v4h-4zM79,4h4v6h-4zM86,5h4v4h-4zM93,6h4v2h-4zM100,5h4v4h-4zM107,6h4v2h-4zM114,5h4v4h-4zM121,6h4v2h-4zM128,5h4v4h-4zM135,6h4v2h-4zM142,6h4v2h-4zM149,5h4v4h-4zM156,6h4v2h-4zM163,6h4v2h-4zM170,6h4v2h-4z" />
+</vector>

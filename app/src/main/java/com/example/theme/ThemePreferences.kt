@@ -35,6 +35,7 @@ class ThemePreferences(private val context: Context) {
         val DOT_DENSITY = floatPreferencesKey("dot_matrix_density")
         val DOT_INTENSITY = floatPreferencesKey("dot_matrix_intensity")
         val DOT_REACT_TO_MUSIC = booleanPreferencesKey("dot_matrix_react_to_music")
+        val VISUALIZER_PRESET = stringPreferencesKey("visualizer_preset")
         val FADE_DURATION_SEC = floatPreferencesKey("fade_duration_sec")
         val DONOR_SITE_URL = stringPreferencesKey("donor_site_url")
 
@@ -42,6 +43,9 @@ class ThemePreferences(private val context: Context) {
         val EQ_PRESET = stringPreferencesKey("eq_preset")
         val EQ_BANDS = stringPreferencesKey("eq_bands_csv")
         val EQ_BASS = floatPreferencesKey("eq_bass_boost")
+
+        val TRACK_SORT_MODE = stringPreferencesKey("track_sort_mode")
+        val GROUP_BY_LETTER = booleanPreferencesKey("group_by_letter")
     }
 
     val settingsFlow: Flow<AppearanceSettings> = context.dotDeckDataStore.data
@@ -54,6 +58,10 @@ class ThemePreferences(private val context: Context) {
             val mode = runCatching { AccentColorMode.valueOf(modeStr) }
                 .getOrDefault(AccentColorMode.AUTO_WALLPAPER)
 
+            val presetStr = prefs[Keys.VISUALIZER_PRESET] ?: VisualizerPreset.CORNER_WAVE.name
+            val preset = runCatching { VisualizerPreset.valueOf(presetStr) }
+                .getOrDefault(VisualizerPreset.CORNER_WAVE)
+
             AppearanceSettings(
                 wallpaperUri = prefs[Keys.WALLPAPER_URI]?.takeIf { it.isNotBlank() },
                 wallpaperDim = (prefs[Keys.WALLPAPER_DIM] ?: 0.55f).coerceIn(0f, 0.95f),
@@ -64,6 +72,7 @@ class ThemePreferences(private val context: Context) {
                 dotMatrixDensity = (prefs[Keys.DOT_DENSITY] ?: 0.75f).coerceIn(0.2f, 1f),
                 dotMatrixIntensity = (prefs[Keys.DOT_INTENSITY] ?: 0.75f).coerceIn(0.1f, 1f),
                 dotMatrixReactToMusic = prefs[Keys.DOT_REACT_TO_MUSIC] ?: true,
+                visualizerPreset = preset,
                 fadeDurationSec = (prefs[Keys.FADE_DURATION_SEC] ?: 1.5f).coerceIn(0f, 5f)
             )
         }
@@ -84,6 +93,24 @@ class ThemePreferences(private val context: Context) {
 
     val donorSiteUrlFlow: Flow<String> = context.dotDeckDataStore.data
         .map { it[Keys.DONOR_SITE_URL].orEmpty() }
+
+    val trackSortModeFlow: Flow<com.example.model.TrackSortMode> = context.dotDeckDataStore.data
+        .catch { e ->
+            if (e is IOException) emit(androidx.datastore.preferences.core.emptyPreferences())
+            else throw e
+        }
+        .map { prefs ->
+            val raw = prefs[Keys.TRACK_SORT_MODE] ?: com.example.model.TrackSortMode.DATE_ADDED.name
+            runCatching { com.example.model.TrackSortMode.valueOf(raw) }
+                .getOrDefault(com.example.model.TrackSortMode.DATE_ADDED)
+        }
+
+    val groupByLetterFlow: Flow<Boolean> = context.dotDeckDataStore.data
+        .catch { e ->
+            if (e is IOException) emit(androidx.datastore.preferences.core.emptyPreferences())
+            else throw e
+        }
+        .map { it[Keys.GROUP_BY_LETTER] ?: true }
 
     suspend fun setWallpaperUri(uri: String?) {
         context.dotDeckDataStore.edit { prefs ->
@@ -127,6 +154,10 @@ class ThemePreferences(private val context: Context) {
         context.dotDeckDataStore.edit { it[Keys.DOT_REACT_TO_MUSIC] = react }
     }
 
+    suspend fun setVisualizerPreset(preset: VisualizerPreset) {
+        context.dotDeckDataStore.edit { it[Keys.VISUALIZER_PRESET] = preset.name }
+    }
+
     suspend fun setFadeDurationSec(seconds: Float) {
         context.dotDeckDataStore.edit { it[Keys.FADE_DURATION_SEC] = seconds.coerceIn(0f, 5f) }
     }
@@ -142,5 +173,13 @@ class ThemePreferences(private val context: Context) {
 
     suspend fun setDonorSiteUrl(url: String) {
         context.dotDeckDataStore.edit { it[Keys.DONOR_SITE_URL] = url.trim() }
+    }
+
+    suspend fun setTrackSortMode(mode: com.example.model.TrackSortMode) {
+        context.dotDeckDataStore.edit { it[Keys.TRACK_SORT_MODE] = mode.name }
+    }
+
+    suspend fun setGroupByLetter(enabled: Boolean) {
+        context.dotDeckDataStore.edit { it[Keys.GROUP_BY_LETTER] = enabled }
     }
 }
